@@ -1,0 +1,18 @@
+bot:
+  token: "8829251626:AAE0VB8VnY8XuWacQ9T33hbYWsSNRaqw1VQ"
+  admin_users: [8089143014]
+  
+encryption:
+  key_file: "secret.key"
+  algorithm: "Fernet"
+  
+tools:
+  installed_paths:
+    nmap: "/usr/bin/nmap"
+    sqlmap: "/usr/bin/sqlmap"
+    nikto: "/usr/bin/nikto"
+    
+security:
+  end_to_end_encryption: true
+  log_all_activity: true
+  max_message_length: 4096
