@@ -1,64 +1,9 @@
 #!/usr/bin/env python3
-from cryptography.fernet import Fernet
-import os
-import base64
-import json
-
-class EncryptionManager:
-    def __init__(self, key_file="secret.key"):
-        self.key_file = key_file
-        self.key = self.load_or_generate_key()
-        self.cipher = Fernet(self.key)
-    
-    def load_or_generate_key(self):
-        if os.path.exists(self.key_file):
-            with open(self.key_file, 'rb') as f:
-                return f.read()
-        else:
-            key = Fernet.generate_key()
-            with open(self.key_file, 'wb') as f:
-                f.write(key)
-            return key
-    
-    def encrypt_message(self, message):
-        """Encrypt a message"""
-        if isinstance(message, str):
-            message = message.encode()
-        return self.cipher.encrypt(message)
-    
-    def decrypt_message(self, encrypted_message):
-        """Decrypt a message"""
-        return self.cipher.decrypt(encrypted_message).decode()
-    
-    def encrypt_file(self, file_path):
-        """Encrypt a file"""
-        if not os.path.exists(file_path):
-            return None
-        with open(file_path, 'rb') as f:
-            data = f.read()
-        encrypted = self.cipher.encrypt(data)
-        encrypted_path = file_path + '.encrypted'
-        with open(encrypted_path, 'wb') as f:
-            f.write(encrypted)
-        return encrypted_path
-    
-    def decrypt_file(self, encrypted_file_path):
-        """Decrypt a file"""
-        if not os.path.exists(encrypted_file_path):
-            return None
-        with open(encrypted_file_path, 'rb') as f:
-            data = f.read()
-        decrypted = self.cipher.decrypt(data)
-        original_path = encrypted_file_path.replace('.encrypted', '')
-        with open(original_path, 'wb') as f:
-            f.write(decrypted)
-        return original_path
-
 import os
 import sys
 import json
 import logging
-import base64  # FIX 1: Added base64 import
+import base64
 from datetime import datetime
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, CallbackQueryHandler, ContextTypes
@@ -66,7 +11,8 @@ from encryption import EncryptionManager
 from cyber_tools import CyberTools
 
 # ============= CONFIGURATION =============
-BOT_TOKEN = "AAE0VB8VnY8XuWacQ9T33hbYWsSNRaqw1VQ"  # Replace with your token
+# NEW TOKEN HERE (Fixed - includes the full token)
+BOT_TOKEN = "8829251626:AAHTzpbScj3O20fMEULajIIpOo2mgsoScyg"
 
 # Admin and allowed users (add your Telegram User ID)
 ADMIN_USERS = [8089143014]  # Replace with your user ID
@@ -173,7 +119,6 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 /status - Show bot status
 /encrypt <message> - Encrypt a message
 /decrypt <encrypted> - Decrypt a message
-/users - List all users (Admin only)
 
 🔹 **Cyber Tools:**
 • nmap - Network scanner
@@ -181,6 +126,9 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 • nikto - Web server scanner
 • hydra - Password cracking
 • metasploit - Exploitation framework
+• ping - Ping a host
+• whois - WHOIS lookup
+• dig - DNS lookup
 
 🛡️ **Security:** All data is encrypted end-to-end
     """
@@ -193,7 +141,7 @@ async def tools_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     
     tools_list = cyber_tools.list_tools()
-    await update.message.reply_text(tools_list)
+    await update.message.reply_text(tools_list, parse_mode='Markdown')
 
 async def run_tool(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -207,7 +155,7 @@ async def run_tool(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "❌ Usage: /run_tool <tool_name> [target]\n"
             "Example: /run_tool nmap 127.0.0.1\n"
-            "Or: /run_tool sqlmap http://example.com"
+            "Or: /run_tool ping google.com"
         )
         return
     
@@ -220,7 +168,7 @@ async def run_tool(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Run the tool
     result = cyber_tools.run_tool(tool_name, target)
     
-    await msg.edit_text(result)
+    await msg.edit_text(result, parse_mode='Markdown')
 
 async def status_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -305,7 +253,6 @@ async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton("✉️ Send Message to User", callback_data='admin_message')],
         [InlineKeyboardButton("🗑️ Remove User", callback_data='admin_remove')],
         [InlineKeyboardButton("🔒 Encrypt/Decrypt", callback_data='admin_crypto')],
-        [InlineKeyboardButton("🔄 Restart Bot", callback_data='admin_restart')],
         [InlineKeyboardButton("📋 Export Data", callback_data='admin_export')]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -328,7 +275,6 @@ async def admin_panel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     await update.message.reply_text(admin_msg, parse_mode='Markdown', reply_markup=reply_markup)
 
-# FIX 2: admin_panel_update defined BEFORE admin_callback
 async def admin_panel_update(query):
     users = load_users()
     admin_msg = f"""
@@ -352,7 +298,6 @@ async def admin_panel_update(query):
         [InlineKeyboardButton("✉️ Send Message to User", callback_data='admin_message')],
         [InlineKeyboardButton("🗑️ Remove User", callback_data='admin_remove')],
         [InlineKeyboardButton("🔒 Encrypt/Decrypt", callback_data='admin_crypto')],
-        [InlineKeyboardButton("🔄 Restart Bot", callback_data='admin_restart')],
         [InlineKeyboardButton("📋 Export Data", callback_data='admin_export')]
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
@@ -394,7 +339,7 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             with open(log_file, 'r') as f:
                 logs = json.load(f)
             log_text = "📝 **Recent Logs:**\n\n"
-            for log in logs[-10:]:  # Show last 10 logs
+            for log in logs[-10:]:
                 log_text += f"🕐 {log.get('timestamp')}\n"
                 log_text += f"🔧 Tool: {log.get('tool')}\n"
                 log_text += f"🎯 Target: {log.get('target')}\n"
@@ -406,11 +351,10 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif action == 'admin_remove':
         users = load_users()
         if len(users) > 1:
-            # Show users to remove
             user_list = "🗑️ **Remove User**\n\n"
             keyboard = []
             for uid, info in users.items():
-                if str(uid) not in [str(a) for a in ADMIN_USERS]:  # Don't show admin users
+                if str(uid) not in [str(a) for a in ADMIN_USERS]:
                     keyboard.append([InlineKeyboardButton(
                         f"Remove {info.get('first_name', 'User')} ({uid})",
                         callback_data=f'remove_{uid}'
@@ -458,7 +402,7 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data['msg_target'] = target_user
         await query.edit_message_text(
             "✉️ **Send Message**\n\n"
-            "Type your message (max 1000 chars):\n"
+            "Type your message:\n"
             "Reply with /sendmsg <your message>"
         )
     
@@ -466,8 +410,6 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         keyboard = [
             [InlineKeyboardButton("🔒 Encrypt Text", callback_data='crypto_encrypt')],
             [InlineKeyboardButton("🔓 Decrypt Text", callback_data='crypto_decrypt')],
-            [InlineKeyboardButton("🔐 Encrypt File", callback_data='crypto_file_encrypt')],
-            [InlineKeyboardButton("🔓 Decrypt File", callback_data='crypto_file_decrypt')],
             [InlineKeyboardButton("⬅️ Back", callback_data='admin_back')]
         ]
         reply_markup = InlineKeyboardMarkup(keyboard)
@@ -491,20 +433,6 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "Use: /decrypt <encrypted message>"
         )
     
-    elif action == 'crypto_file_encrypt':
-        await query.edit_message_text(
-            "🔐 **Encrypt File**\n\n"
-            "Send me a file to encrypt.\n"
-            "Reply with /encryptfile"
-        )
-    
-    elif action == 'crypto_file_decrypt':
-        await query.edit_message_text(
-            "🔓 **Decrypt File**\n\n"
-            "Send me an encrypted file.\n"
-            "Reply with /decryptfile"
-        )
-    
     elif action == 'admin_export':
         users = load_users()
         export_data = {
@@ -516,18 +444,12 @@ async def admin_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             }
         }
         
-        # Export as JSON
         export_file = f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
         with open(export_file, 'w') as f:
             json.dump(export_data, f, indent=2)
         
         await query.edit_message_text(f"✅ Data exported to `{export_file}`", parse_mode='Markdown')
     
-    elif action == 'admin_restart':
-        await query.edit_message_text("🔄 Restarting bot...")
-        os.execv(sys.executable, ['python'] + sys.argv)
-    
-    # FIX 3: Handle admin_back
     elif action == 'admin_back':
         await admin_panel_update(query)
 
@@ -565,7 +487,7 @@ async def callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if data == 'tools':
         tools_list = cyber_tools.list_tools()
-        await query.edit_message_text(tools_list)
+        await query.edit_message_text(tools_list, parse_mode='Markdown')
     
     elif data == 'status':
         users = load_users()
@@ -649,11 +571,11 @@ def main():
     app.add_handler(CommandHandler("decrypt", decrypt_command))
     app.add_handler(CommandHandler("sendmsg", send_message_command))
     
-    # FIX 4: Better callback pattern handling
+    # Callback query handlers
     app.add_handler(CallbackQueryHandler(callback_handler, pattern='^(tools|status|about)$'))
     app.add_handler(CallbackQueryHandler(admin_callback, pattern='^(admin_|remove_|msg_|crypto_)'))
     
-    # Add message handler for echo
+    # Message handler for echo
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     # Start bot
