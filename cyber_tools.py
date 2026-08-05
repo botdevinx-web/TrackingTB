@@ -71,10 +71,7 @@ class CyberTools:
         tool_info = self.tools[tool_name]
         
         # Check if tool is installed
-        if tool_name == "ping":
-            # ping is always available
-            pass
-        else:
+        if tool_name != "ping":
             check_cmd = f"which {tool_name}"
             check_result = subprocess.run(check_cmd, shell=True, capture_output=True, text=True)
             
@@ -86,7 +83,6 @@ class CyberTools:
         if target:
             command = command.replace('{target}', target)
         else:
-            # If no target, use localhost
             command = command.replace('{target}', 'localhost')
         
         # Run the tool
@@ -99,7 +95,6 @@ class CyberTools:
             output += f"{'='*50}\n"
             
             if result.stdout:
-                # Limit output to 4000 characters
                 stdout = result.stdout[:4000]
                 output += f"✅ **Output:**\n```\n{stdout}\n```"
             if result.stderr:
@@ -109,7 +104,6 @@ class CyberTools:
             if not result.stdout and not result.stderr:
                 output += "✅ Command completed with no output"
             
-            # Log the activity
             self.log_activity(tool_name, target, result.returncode)
             
             return output
