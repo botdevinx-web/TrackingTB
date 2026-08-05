@@ -1,9 +1,6 @@
+#!/usr/bin/env python3
 from cryptography.fernet import Fernet
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-import base64
 import os
-import json
 
 class EncryptionManager:
     def __init__(self, key_file="secret.key"):
@@ -33,15 +30,20 @@ class EncryptionManager:
     
     def encrypt_file(self, file_path):
         """Encrypt a file"""
+        if not os.path.exists(file_path):
+            return None
         with open(file_path, 'rb') as f:
             data = f.read()
         encrypted = self.cipher.encrypt(data)
-        with open(file_path + '.encrypted', 'wb') as f:
+        encrypted_path = file_path + '.encrypted'
+        with open(encrypted_path, 'wb') as f:
             f.write(encrypted)
-        return file_path + '.encrypted'
+        return encrypted_path
     
     def decrypt_file(self, encrypted_file_path):
         """Decrypt a file"""
+        if not os.path.exists(encrypted_file_path):
+            return None
         with open(encrypted_file_path, 'rb') as f:
             data = f.read()
         decrypted = self.cipher.decrypt(data)
