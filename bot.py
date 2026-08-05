@@ -66,7 +66,7 @@ from encryption import EncryptionManager
 from cyber_tools import CyberTools
 
 # ============= CONFIGURATION =============
-BOT_TOKEN = "8829251626:AAE0VB8VnY8XuWacQ9T33hbYWsSNRaqw1VQ"  # Replace with your token
+BOT_TOKEN = "AAE0VB8VnY8XuWacQ9T33hbYWsSNRaqw1VQ"  # Replace with your token
 
 # Admin and allowed users (add your Telegram User ID)
 ADMIN_USERS = [8089143014]  # Replace with your user ID
