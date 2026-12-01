@@ -12,7 +12,7 @@ from cyber_tools import CyberTools
 
 # ============= CONFIGURATION =============
 # NEW TOKEN HERE (Fixed - includes the full token)
-BOT_TOKEN = "8829251626:AAHTzpbScj3O20fMEULajIIpOo2mgsoScyg"
+BOT_TOKEN = "9125428871:AAElP7lKWFLJQPB0Ho2VHPF5WlatJWLIi9A"
 
 # Admin and allowed users (add your Telegram User ID)
 ADMIN_USERS = [8089143014]  # Replace with your user ID
